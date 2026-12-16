@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For Divya</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1038; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Flowers bloom, lanterns rise and stars spell Divya. Thank you for coming into my life."></canvas>
+<script>
+// Edit these to make it yours
+const NAME = 'Divya';
+const WISHES = ['joy', 'bauni', 'love', 'kam dimaag wali', 'peace', 'nibbi', 'laughter', 'dibba don', 'dreams', 'bihari bhatta union'];
+const MESSAGE = ['Thank you for coming', 'into my life'];
+
+const c = document.getElementById('c'), x = c.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rand = (a, b) => a + Math.random() * (b - a);
+const ease = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+let W, H, stars = [], sky = [], flowers = [], lanterns = [], start = performance.now();
+
+function setup() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0);
+  // sample the pixels of the name to get star targets
+  const o = document.createElement('canvas'), g = o.getContext('2d');
+  o.width = W; o.height = H;
+  const size = Math.min(W * .3, H * .2);
+  g.font = `italic 700 ${size}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(NAME, W / 2, H * .23);
+  const data = g.getImageData(0, 0, W, H).data, step = Math.max(4, Math.round(size / 26));
+  stars = [];
+  for (let py = 0; py < H; py += step) for (let px = 0; px < W; px += step)
+    if (data[(py * o.width + px) * 4 + 3] > 128) stars.push({ x: px, y: py, sx: rand(0, W), sy: rand(0, H * .7), d: rand(0, 2), p: rand(0, 6) });
+  sky = Array.from({ length: 120 }, () => ({ x: rand(0, W), y: rand(0, H * .8), p: rand(0, 6) }));
+  const count = Math.round(W / 22);
+  flowers = Array.from({ length: count }, (_, i) => ({
+    x: (i + .5) / count * W + rand(-8, 8), h: rand(H * .05, H * .2), r: rand(9, 17),
+    d: rand(0, 3), col: ['#ff6f9f', '#ffbcd3', '#ffd36b', '#c79bff', '#ff8f70'][i % 5] })).sort((a, b) => b.h - a.h);
+  lanterns = WISHES.map((w, i) => lantern((i + .5) / WISHES.length * W, H + 40 + rand(0, H * .7), w));
+}
+const lantern = (lx, ly, word) => ({ x: lx, y: ly, word, v: rand(18, 32), p: rand(0, 6) });
+
+function drawFlower(f, t) {
+  const grow = ease((t - f.d * .6) / 2), open = ease((t - 1.6 - f.d * .6) / 1.8);
+  const sway = Math.sin(t + f.x) * 4, top = H - f.h * grow;
+  x.strokeStyle = '#3f9d74'; x.lineWidth = 2; x.beginPath(); x.moveTo(f.x, H); x.quadraticCurveTo(f.x, H - f.h * grow / 2, f.x + sway, top); x.stroke();
+  x.save(); x.translate(f.x + sway, top); x.fillStyle = f.col;
+  for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.beginPath(); x.ellipse(0, -f.r * open * .6, f.r * open * .36, f.r * open * .65, 0, 0, 7); x.fill(); }
+  x.fillStyle = '#fff3b0'; x.beginPath(); x.arc(0, 0, 2 + open * 2, 0, 7); x.fill(); x.restore();
+}
+
+function drawLantern(l, t) {
+  const lx = l.x + Math.sin(t * .7 + l.p) * 10;
+  x.save(); x.translate(lx, l.y); x.scale(1.4, 1.4); x.shadowColor = '#ff9a3c'; x.shadowBlur = 24;
+  const g = x.createLinearGradient(0, -24, 0, 24); g.addColorStop(0, '#ff8a3d'); g.addColorStop(1, '#ffe29a');
+  x.fillStyle = g; x.beginPath(); x.moveTo(-17, -22); x.quadraticCurveTo(0, -30, 17, -22); x.lineTo(12, 22); x.lineTo(-12, 22); x.fill();
+  x.shadowBlur = 0; x.fillStyle = '#5a1e12'; x.font = 'bold 9px Georgia, serif';
+  const words = l.word.split(' ');
+  words.forEach((w, i) => x.fillText(w, 0, (i - (words.length - 1) / 2) * 10, 27)); x.restore();
+}
+
+let last = start;
+function frame(now) {
+  const t = still ? 20 : (now - start) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b1038'); bg.addColorStop(1, '#4a2a63');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = '#fff';
+  for (const s of sky) { x.globalAlpha = .3 + .25 * Math.sin(t * 2 + s.p); x.fillRect(s.x, s.y, 1.5, 1.5); }
+  x.globalAlpha = 1;
+  for (const l of lanterns) {
+    if (!still) l.y -= l.v * dt; else if (l.y > H) l.y = H * (.45 + .03 * l.p);
+    if (l.y < -50) l.y = H + 50;
+    drawLantern(l, t);
+  }
+  x.fillStyle = '#fff6d5';
+  for (const s of stars) {
+    const k = ease((t - 4 - s.d) / 3);
+    x.globalAlpha = .65 + .35 * Math.sin(t * 3 + s.p);
+    x.beginPath(); x.arc(s.sx + (s.x - s.sx) * k, s.sy + (s.y - s.sy) * k, 1.8, 0, 7); x.fill();
+  }
+  x.globalAlpha = ease((t - 9) / 2);
+  x.fillStyle = '#ffe4ee'; x.font = `italic ${Math.min(28, W * .065)}px Georgia, serif`;
+  MESSAGE.forEach((line, i) => x.fillText(line, W / 2, H * .4 + i * Math.min(38, W * .09)));
+  x.globalAlpha = 1;
+  for (const f of flowers) drawFlower(f, t);
+  requestAnimationFrame(frame);
+}
+// tap to send up another lantern
+c.addEventListener('pointerdown', e => {
+  lanterns.push(lantern(e.clientX, e.clientY, WISHES[lanterns.length % WISHES.length]));
+  if (lanterns.length > 30) lanterns.shift();
+});
+addEventListener('resize', setup);
+setup(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
